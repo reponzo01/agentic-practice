@@ -28,9 +28,13 @@ Practice monorepo: TypeScript AWS Lambda + Step Functions, deployed with Terrafo
 - Nx "TS solution" setup: every app/lib is a pnpm workspace package named `@agentic-practice/<name>`. To use a lib, add `"@agentic-practice/<lib>": "workspace:*"` to the consumer's package.json and import by package name. There are no tsconfig path aliases.
 - Targets (lint/test/typecheck/build) are inferred by Nx plugins from config files; there is no project.json. TS project references are kept in sync by `nx sync` (runs automatically before build/typecheck).
 - During development, imports resolve to the lib's `src/index.ts` through the `@agentic-practice/source` export condition (`customConditions` in tsconfig.base.json), not to `dist`.
-- Create projects with generators, always with tags (enforced by `@nx/enforce-module-boundaries`):
+- Create projects with generators, always with tags:
   `pnpm nx g @nx/js:lib libs/<name> --bundler=tsc --linter=eslint --unitTestRunner=vitest --tags="scope:<greeter|shared>,type:lib"`
-  Rules: `type:app` → `type:lib` only; libs never import apps; `scope:greeter` → greeter + shared; `scope:shared` → shared only.
+- Boundary rules: `type:app` → `type:lib` only; libs never import apps; `scope:greeter` → greeter + shared; `scope:shared` → shared only.
+  Enforcement has gaps, so follow the rules when adding dependencies, not just when lint passes:
+  - Lint (`@nx/enforce-module-boundaries`) blocks relative imports across projects, and applies the tag rules to package imports it can resolve to a project.
+  - A lib can't import an app: apps have no `exports` and aren't in libs' `package.json`, so `tsc` fails with TS2307. Don't add `exports` to apps.
+  - Cross-project imports work only through a `workspace:*` dependency; add one only if the tag rules allow it.
 - ESM everywhere (`"type": "module"`, `module: nodenext`): relative imports need `.js` extensions; use `import type` for types (`verbatimModuleSyntax`).
 - Strict TS goes beyond `strict`: `noUncheckedIndexedAccess` (indexed access is `T | undefined`), `exactOptionalPropertyTypes` (don't assign `undefined` to `foo?:` props), `noPropertyAccessFromIndexSignature` (use `obj['key']`).
 - `infra/` is not a pnpm package. CLAUDE.md and the checklist are in `.prettierignore` on purpose.
