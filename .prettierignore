@@ -1,0 +1,13 @@
+# Add files here to ignore them from prettier formatting
+/dist
+/coverage
+/.nx/cache
+/.nx/workspace-data
+.nx/self-healing
+pnpm-lock.yaml
+**/.terraform
+**/test-output
+
+# Hand-maintained notes; not reformatted automatically
+CLAUDE.md
+Claude Code Practice Checklist.md

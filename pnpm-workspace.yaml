@@ -1,0 +1,9 @@
+packages:
+  - 'apps/*'
+  - 'libs/*'
+
+# Only these dependencies may run install scripts.
+allowBuilds:
+  '@swc/core': true
+  nx: true
+  esbuild: false
