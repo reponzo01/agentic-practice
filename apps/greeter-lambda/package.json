@@ -1,0 +1,48 @@
+{
+  "name": "@agentic-practice/greeter-lambda",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "nx": {
+    "tags": [
+      "scope:greeter",
+      "type:app"
+    ],
+    "targets": {
+      "build": {
+        "executor": "@nx/esbuild:esbuild",
+        "outputs": [
+          "{options.outputPath}"
+        ],
+        "options": {
+          "main": "apps/greeter-lambda/src/handler.ts",
+          "outputPath": "apps/greeter-lambda/dist",
+          "tsConfig": "apps/greeter-lambda/tsconfig.lib.json",
+          "platform": "node",
+          "format": [
+            "esm"
+          ],
+          "bundle": true,
+          "thirdParty": true,
+          "minify": true,
+          "sourcemap": true,
+          "declaration": false,
+          "skipTypeCheck": true,
+          "generatePackageJson": false,
+          "esbuildOptions": {
+            "outExtension": {
+              ".js": ".mjs"
+            },
+            "target": "node24",
+            "conditions": [
+              "@agentic-practice/source"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "@agentic-practice/greeter-core": "workspace:*"
+  }
+}
