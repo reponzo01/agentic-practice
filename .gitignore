@@ -54,6 +54,11 @@ crash.log
 crash.*.log
 *.tfvars
 !*.example.tfvars
+# Committed, non-secret values only
+!infra/bootstrap/terraform.tfvars
+!infra/envs/*/terraform.tfvars
+# Lambda zips written by archive_file
+.build/
 override.tf
 override.tf.json
 *_override.tf
