@@ -7,7 +7,7 @@ Practice monorepo: TypeScript AWS Lambda + Step Functions, deployed with Terrafo
 ## Layout
 - `apps/<name>` - deployable apps (Lambdas now, Angular later)
 - `libs/<name>` - shared, pure, testable code (business logic lives here, not in handlers)
-- `infra/` - Terraform (`infra/bootstrap` = one-time state bucket + OIDC; `infra/modules/*`; `infra/envs/*`)
+- `infra/` - Terraform (`infra/bootstrap` = one-time state bucket, applied by hand; GitHub OIDC role added in phase 4; `infra/modules/*`; `infra/envs/*`)
 - `.github/workflows/` - CI/CD
 
 ## Toolchain
@@ -26,7 +26,7 @@ Practice monorepo: TypeScript AWS Lambda + Step Functions, deployed with Terrafo
 
 ## Workspace architecture
 - Nx "TS solution" setup: every app/lib is a pnpm workspace package named `@agentic-practice/<name>`. To use a lib, add `"@agentic-practice/<lib>": "workspace:*"` to the consumer's package.json and import by package name. There are no tsconfig path aliases.
-- Targets (lint/test/typecheck/build) are inferred by Nx plugins from config files; there is no project.json. TS project references are kept in sync by `nx sync` (runs automatically before build/typecheck).
+- Targets (lint/test/typecheck/build) are inferred by Nx plugins from config files; apps/libs have no project.json. The one exception is `infra/project.json` (Nx project `infra`: `fmt-check`, `validate`, `plan` via `nx:run-commands`). TS project references are kept in sync by `nx sync` (runs automatically before build/typecheck).
 - During development, imports resolve to the lib's `src/index.ts` through the `@agentic-practice/source` export condition (`customConditions` in tsconfig.base.json), not to `dist`.
 - Create projects with generators, always with tags:
   `pnpm nx g @nx/js:lib libs/<name> --bundler=tsc --linter=eslint --unitTestRunner=vitest --tags="scope:<greeter|shared>,type:lib"`
