@@ -4,18 +4,18 @@ Read this file and `CLAUDE.md` first. The phase list is in `Claude Code Practice
 
 ## Status
 
-| Phase        | State                                                                |
-| ------------ | -------------------------------------------------------------------- |
-| 0. Workspace | Done. PR #1 merged.                                                  |
-| 1. Lambda    | Done. PR #2 merged.                                                  |
-| 2. Terraform | Done. PR #3 merged.                                                  |
-| 3. Step Fn   | Done. PR #4 merged.                                                  |
-| 4. CI/CD     | In progress on `phase-4-ci-cd`. See "Phase 4" below for what's left. |
-| 5–6          | Not started.                                                         |
+| Phase        | State                                                        |
+| ------------ | ------------------------------------------------------------ |
+| 0. Workspace | Done. PR #1 merged.                                          |
+| 1. Lambda    | Done. PR #2 merged.                                          |
+| 2. Terraform | Done. PR #3 merged.                                          |
+| 3. Step Fn   | Done. PR #4 merged.                                          |
+| 4. CI/CD     | Done. PRs #5 and #6 merged. The dev stack is deployed by CI. |
+| 5–6          | Not started.                                                 |
 
-The dev stack is applied by CI, after the first merge of phase 4.
+The dev stack is deployed only by `.github/workflows/deploy.yml`, after approval in the `dev` environment.
 
-## Phase 4 (CI/CD)
+## Phase 4 outcome (CI/CD)
 
 - Decisions (2026-12-12):
   - Make the repo public, because environment required reviewers and branch protection need a public repo on the Free plan.
@@ -33,14 +33,18 @@ The dev stack is applied by CI, after the first merge of phase 4.
   - The `dev` environment has a required reviewer (reponzo01) and allows deploys from `main` only.
   - Branch protection on `main`: a PR with 0 approvals, the `nx affected` and `terraform` checks (strict), conversation resolution, no force pushes or deletions, admins not enforced.
   - PR #5: all checks pass, PR plan = 9 to add.
-- PR #5 merged. The first deploy created 8 of 9 resources, then failed on the state machine. The deploy role lacked `states:ValidateStateMachineDefinition`, which AWS authorizes on `stateMachine:*`. Fixed on `phase-4-sfn-validate` (PR #6). Both roles need it: once the Lambda ARN is known, the provider validates during plan too.
-- Left to do:
-  1. The user applies bootstrap (2 changes), then the failed PR #6 terraform check is re-run.
-  2. Merge the fix PR. Its deploy should plan 1 to add, maybe plus a Lambda code-hash update, and needs approval.
-  3. Check the stack (start an execution), then mark phase 4 done.
-- A local plan on Windows always shows a Lambda `source_code_hash` change, because the zip differs from the Linux CI build. Only the CI plan matters.
-- Watch for: the plan role's read list was written by hand. The first refresh after the first apply may need one or two more `Get*`/`List*` actions.
-- Phase 5 candidate: a permissions boundary on roles created by the deploy role. `iam:PutRolePolicy` on `dev-*` roles is an escalation path.
+- First deploy (PR #5): it created 8 of 9 resources, then failed on the state machine. Both roles lacked `states:ValidateStateMachineDefinition`, which AWS authorizes on `stateMachine:*`. Once the Lambda ARN is known, the provider calls it during plan too, so it's in the shared read policy. PR #6 fixed it, and that deploy added the state machine (1 to add, 0 to change).
+- The rest of the hand-written read list was enough: the plan role refreshes the whole stack.
+- Linux CI builds produce the same zip each time, so deploys show no Lambda change when the code hasn't changed. Locally on Windows, a plan always shows a `source_code_hash` change. Only the CI plan matters.
+- Deployed stack checked on 2026-12-12 (read-only, plus one execution):
+  - Lambda: `nodejs24.x`, arm64, JSON logs.
+  - State machine: STANDARD and ACTIVE, logging level ALL, `includeExecutionData=false`.
+  - Both log groups keep logs for 7 days, and the tags are `project`/`env`/`managed_by`.
+  - Execution with `{"name":"Ada","repeat":2}` → SUCCEEDED in about 0.5 s, with the expected output.
+  - Lambda logs are one JSON `greeting.created` line with `nameLength` and no name. The Step Functions logs hold event types and resource details only. "Ada" appears in neither log group.
+- Phase 5 candidates:
+  - A permissions boundary on roles the deploy role creates, because `iam:PutRolePolicy` on `dev-*` roles is an escalation path.
+  - The deploy role's `stateMachine:*` validate grant. It is harmless, but it's the one non-prefixed IAM resource besides log delivery.
 
 ## Phase 3 outcome
 
