@@ -8,6 +8,9 @@
     },
     {
       "path": "./apps/greeter-lambda"
+    },
+    {
+      "path": "./apps/greeter-workflow"
     }
   ],
   "compilerOptions": {}
