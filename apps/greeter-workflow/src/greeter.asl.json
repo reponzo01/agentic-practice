@@ -1,0 +1,56 @@
+{
+  "Comment": "Invokes the greeter Lambda with the execution input as its event. Template for Terraform templatefile(): the only variable is greeter_function_arn.",
+  "QueryLanguage": "JSONata",
+  "StartAt": "Greet",
+  "States": {
+    "Greet": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Arguments": {
+        "FunctionName": "${greeter_function_arn}",
+        "Payload": "{% $states.input %}"
+      },
+      "Output": "{% $states.result.Payload %}",
+      "TimeoutSeconds": 30,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["InvalidGreetingInputError"],
+          "Output": "{% $states.errorOutput %}",
+          "Next": "InvalidInput"
+        },
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Output": "{% $states.errorOutput %}",
+          "Next": "GreetingFailed"
+        }
+      ],
+      "End": true
+    },
+    "InvalidInput": {
+      "Type": "Fail",
+      "Comment": "The execution input is not a valid greeter event. Not retried.",
+      "Error": "{% $states.input.Error %}",
+      "Cause": "{% $states.input.Cause %}"
+    },
+    "GreetingFailed": {
+      "Type": "Fail",
+      "Comment": "Any other error, including Lambda service errors after retries.",
+      "Error": "{% $states.input.Error %}",
+      "Cause": "{% $states.input.Cause %}"
+    }
+  }
+}

@@ -3,7 +3,10 @@
   "name": "infra",
   "projectType": "application",
   "tags": ["type:infra"],
-  "implicitDependencies": ["@agentic-practice/greeter-lambda"],
+  "implicitDependencies": [
+    "@agentic-practice/greeter-lambda",
+    "@agentic-practice/greeter-workflow"
+  ],
   "targets": {
     "fmt-check": {
       "executor": "nx:run-commands",
@@ -22,6 +25,8 @@
           "terraform -chdir=infra/bootstrap validate",
           "terraform -chdir=infra/modules/lambda init -backend=false -input=false",
           "terraform -chdir=infra/modules/lambda validate",
+          "terraform -chdir=infra/modules/step-function init -backend=false -input=false",
+          "terraform -chdir=infra/modules/step-function validate",
           "terraform -chdir=infra/envs/dev init -backend=false -input=false",
           "terraform -chdir=infra/envs/dev validate"
         ]
