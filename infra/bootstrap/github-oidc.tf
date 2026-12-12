@@ -165,6 +165,16 @@ data "aws_iam_policy_document" "stack_write" {
     resources = [local.state_machine_arns]
   }
 
+  # The aws provider validates a definition before creating or updating a
+  # state machine. AWS authorizes this against stateMachine:*, not a named
+  # state machine, so it can't use the stack prefix. It only checks the ASL;
+  # it reads and changes nothing.
+  statement {
+    sid       = "ValidateStateMachineDefinitions"
+    actions   = ["states:ValidateStateMachineDefinition"]
+    resources = ["arn:aws:states:${var.aws_region}:${local.account_id}:stateMachine:*"]
+  }
+
   statement {
     sid = "WriteLogGroups"
     actions = [

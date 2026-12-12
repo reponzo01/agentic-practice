@@ -33,7 +33,12 @@ The dev stack is applied by CI, after the first merge of phase 4.
   - The `dev` environment has a required reviewer (reponzo01) and allows deploys from `main` only.
   - Branch protection on `main`: a PR with 0 approvals, the `nx affected` and `terraform` checks (strict), conversation resolution, no force pushes or deletions, admins not enforced.
   - PR #5: all checks pass, PR plan = 9 to add.
-- Left to do: merge PR #5, approve the first apply in `dev`, check the stack (for example start an execution), then mark phase 4 done.
+- PR #5 merged. The first deploy created 8 of 9 resources, then failed on the state machine. The deploy role lacked `states:ValidateStateMachineDefinition`, which AWS authorizes on `stateMachine:*`. Fixed on `phase-4-sfn-validate`.
+- Left to do:
+  1. The user applies bootstrap (1 change).
+  2. Merge the fix PR. Its deploy should plan 1 to add, maybe plus a Lambda code-hash update, and needs approval.
+  3. Check the stack (start an execution), then mark phase 4 done.
+- A local plan on Windows always shows a Lambda `source_code_hash` change, because the zip differs from the Linux CI build. Only the CI plan matters.
 - Watch for: the plan role's read list was written by hand. The first refresh after the first apply may need one or two more `Get*`/`List*` actions.
 - Phase 5 candidate: a permissions boundary on roles created by the deploy role. `iam:PutRolePolicy` on `dev-*` roles is an escalation path.
 
