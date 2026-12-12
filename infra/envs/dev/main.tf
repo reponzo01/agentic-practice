@@ -7,3 +7,14 @@ module "greeter_lambda" {
   handler     = "handler.handler"
   environment = var.greeter_environment
 }
+
+module "greeter_state_machine" {
+  source = "../../modules/step-function"
+
+  name = "${var.project}-${var.env}-greeter"
+  # Tested in apps/greeter-workflow (pnpm nx test @agentic-practice/greeter-workflow).
+  definition = templatefile("${path.root}/../../../apps/greeter-workflow/src/greeter.asl.json", {
+    greeter_function_arn = module.greeter_lambda.function_arn
+  })
+  lambda_function_arns = [module.greeter_lambda.function_arn]
+}
