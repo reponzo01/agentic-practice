@@ -1,0 +1,131 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # re-run a deploy of main by hand
+
+permissions: {}
+
+# One deploy at a time; never cancel a running apply.
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-2
+  # Outputs github_plan_role_arn / github_deploy_role_arn of infra/bootstrap.
+  # Not secrets.
+  AWS_PLAN_ROLE_ARN: arn:aws:iam::631181583724:role/agentic-practice-gha-plan
+  AWS_DEPLOY_ROLE_ARN: arn:aws:iam::631181583724:role/agentic-practice-gha-deploy
+
+jobs:
+  plan:
+    name: build and plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # OIDC token for the read-only plan role
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-workspace
+
+      - uses: ./.github/actions/setup-terraform
+
+      - name: Build
+        run: pnpm nx run-many -t build
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.AWS_PLAN_ROLE_ARN }}
+          role-session-name: deploy-plan-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # -detailed-exitcode: 0 = no changes, 1 = error, 2 = changes.
+      - name: Terraform plan
+        id: plan
+        working-directory: infra/envs/dev
+        run: |
+          terraform init -input=false
+          set +e
+          terraform plan -input=false -lock=false -no-color -detailed-exitcode -out=dev.tfplan
+          code=$?
+          set -e
+          case "$code" in
+            0) echo "changes=false" >> "$GITHUB_OUTPUT" ;;
+            2) echo "changes=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$code" ;;
+          esac
+
+      - name: Plan summary
+        working-directory: infra/envs/dev
+        env:
+          CHANGES: ${{ steps.plan.outputs.changes }}
+        run: |
+          {
+            echo "## Terraform plan (envs/dev)"
+            if [[ "$CHANGES" == "true" ]]; then
+              echo "Review this plan, then approve the **apply** job. Apply uses exactly this saved plan."
+            else
+              echo "No changes. The apply job is skipped."
+            fi
+            echo '```'
+            terraform show -no-color dev.tfplan | head -c 60000
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Apply needs the saved plan and the exact zip it was planned with.
+      # .build is a hidden folder, hence include-hidden-files.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.changes == 'true'
+        with:
+          name: tfplan-dev
+          path: |
+            infra/envs/dev/dev.tfplan
+            infra/envs/dev/.build/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  apply:
+    name: apply
+    needs: plan
+    if: needs.plan.outputs.changes == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Required reviewers and a main-only deployment branch policy are set on
+    # this environment. The deploy role trusts only this environment.
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write # OIDC token for the deploy role
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-terraform
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tfplan-dev
+          path: infra/envs/dev
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: deploy-apply-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # A saved plan fails safely if the state changed since it was made.
+      - name: Terraform apply
+        working-directory: infra/envs/dev
+        run: |
+          terraform init -input=false
+          terraform apply -input=false dev.tfplan
