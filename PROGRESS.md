@@ -27,13 +27,13 @@ The dev stack is applied by CI, after the first merge of phase 4.
   - Deploy applies the saved plan, uploaded with the zip as an artifact. Apply is skipped when `-detailed-exitcode` reports no changes.
 - Actions are pinned by SHA (checkout v7.0.1, pnpm/action-setup v6.1.1, setup-node v7.2.0, cache v6.1.0, nx-set-shas v5.1.0, setup-terraform v4.0.1 with Terraform 1.17.3, configure-aws-credentials v6.3.2, upload-artifact v7.0.2, download-artifact v8.0.2). Shared setup is in `.github/actions/setup-workspace` and `setup-terraform`.
 - Checked locally: `actionlint` 1.7.12 via Docker (`docker run --rm -v "${PWD}:/repo" --workdir /repo rhysd/actionlint:1.7.12`). It's clean.
-- Left to do, in order:
-  1. The user applies bootstrap by hand (plan = 6 to add).
-  2. Make the repo public.
-  3. Create the `dev` environment (required reviewer, `main` only).
-  4. Push and open the PR, and watch CI.
-  5. Add branch protection once the check names exist.
-  6. After merge, approve the first apply.
+- Done (2026-12-12):
+  - Bootstrap applied (and re-applied for the immutable OIDC subject).
+  - The repo is public.
+  - The `dev` environment has a required reviewer (reponzo01) and allows deploys from `main` only.
+  - Branch protection on `main`: a PR with 0 approvals, the `nx affected` and `terraform` checks (strict), conversation resolution, no force pushes or deletions, admins not enforced.
+  - PR #5: all checks pass, PR plan = 9 to add.
+- Left to do: merge PR #5, approve the first apply in `dev`, check the stack (for example start an execution), then mark phase 4 done.
 - Watch for: the plan role's read list was written by hand. The first refresh after the first apply may need one or two more `Get*`/`List*` actions.
 - Phase 5 candidate: a permissions boundary on roles created by the deploy role. `iam:PutRolePolicy` on `dev-*` roles is an escalation path.
 
@@ -101,6 +101,7 @@ The dev stack is applied by CI, after the first merge of phase 4.
 - After adding a project or a workspace dependency, run `pnpm nx sync`. Tasks fail when the workspace is out of sync.
 - `@nx/enforce-module-boundaries` doesn't flag a package import it can't resolve to a project. See `CLAUDE.md`.
 - GitHub OIDC `sub` for this repo uses the immutable form `repo:reponzo01@13502532/agentic-practice@1490810328:<context>`, not `repo:owner/name:...`. Check with `gh api repos/<owner>/<name>/actions/oidc/customization/sub`.
+- Nx 24 keeps its cache in a per-user `~/.nx/<workspace-id>/cache`, not `.nx/cache`. CI sets `NX_CACHE_DIRECTORY=.nx/cache` and caches `.nx/cache` and `.nx/workspace-data` (the task DB), keyed per job.
 - `CLAUDE.md` and the checklist are in `.prettierignore` on purpose. `nx format:check` covers everything else.
 
 ## Phase 2 plan inputs (Terraform)
