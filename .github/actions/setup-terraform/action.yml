@@ -1,0 +1,24 @@
+name: Set up Terraform
+description: Install the pinned Terraform version and restore the provider plugin cache.
+
+runs:
+  using: composite
+  steps:
+    - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      with:
+        # Keep in step with required_version (~> 1.17) in infra/**/versions.tf.
+        terraform_version: 1.17.3
+        # Plain stdout/exit codes, so plan -detailed-exitcode works.
+        terraform_wrapper: false
+
+    - name: Enable provider plugin cache
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.terraform.d/plugin-cache"
+        echo "TF_PLUGIN_CACHE_DIR=$HOME/.terraform.d/plugin-cache" >> "$GITHUB_ENV"
+        echo "TF_IN_AUTOMATION=1" >> "$GITHUB_ENV"
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.terraform.d/plugin-cache
+        key: terraform-plugins-${{ runner.os }}-${{ hashFiles('infra/**/.terraform.lock.hcl') }}

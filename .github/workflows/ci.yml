@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: us-east-2
+  # Output github_plan_role_arn of infra/bootstrap. Not a secret.
+  AWS_PLAN_ROLE_ARN: arn:aws:iam::631181583724:role/agentic-practice-gha-plan
+
+jobs:
+  nx:
+    name: nx affected
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # nx affected compares against the PR base
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-workspace
+
+      - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
+
+      - name: Format
+        run: pnpm nx format:check
+
+      - name: Lint, test, typecheck, build (affected)
+        run: pnpm nx affected -t lint test typecheck build
+
+  terraform:
+    name: terraform
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # OIDC token for the read-only plan role
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-workspace
+
+      - uses: ./.github/actions/setup-terraform
+
+      - name: Format
+        run: pnpm nx run infra:fmt-check
+
+      - name: Validate
+        run: pnpm nx run infra:validate
+
+      # Pull requests from forks and from Dependabot get no OIDC token, so
+      # they stop after fmt and validate.
+      - name: Check AWS access
+        id: aws
+        env:
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          IS_DEPENDABOT: ${{ github.actor == 'dependabot[bot]' }}
+        run: |
+          if [[ "$SAME_REPO" == "true" && "$IS_DEPENDABOT" == "false" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping terraform plan: no AWS access for this pull request." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # archive_file in envs/dev zips the bundle, so it must exist first.
+      - name: Build Lambda bundle
+        if: steps.aws.outputs.enabled == 'true'
+        run: pnpm nx build @agentic-practice/greeter-lambda
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        if: steps.aws.outputs.enabled == 'true'
+        with:
+          role-to-assume: ${{ env.AWS_PLAN_ROLE_ARN }}
+          role-session-name: ci-pr-${{ github.event.pull_request.number }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # -lock=false: the plan role is read-only and never writes the lock file.
+      - name: Terraform plan
+        if: steps.aws.outputs.enabled == 'true'
+        working-directory: infra/envs/dev
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -lock=false -no-color -out=dev.tfplan
+
+      - name: Plan summary
+        if: steps.aws.outputs.enabled == 'true'
+        working-directory: infra/envs/dev
+        run: |
+          {
+            echo "## Terraform plan (envs/dev)"
+            echo '```'
+            terraform show -no-color dev.tfplan | head -c 60000
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
