@@ -11,11 +11,20 @@ runs:
         node-version-file: .nvmrc
         cache: pnpm
 
-    # Local Nx task cache. A new key per commit, restored from the latest
-    # entry for the same lockfile (then any lockfile).
+    # Nx 24 keeps its cache in ~/.nx/<workspace-id>/ by default. Setting
+    # NX_CACHE_DIRECTORY keeps the cache in .nx/cache and its task DB in
+    # .nx/workspace-data. Cache both: Nx looks up hits in the DB.
+    - name: Keep the Nx cache in the workspace
+      shell: bash
+      run: echo "NX_CACHE_DIRECTORY=.nx/cache" >> "$GITHUB_ENV"
+
+    # A new key per commit, restored from the latest entry for the same
+    # lockfile (then any lockfile).
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: .nx/cache
+        path: |
+          .nx/cache
+          .nx/workspace-data
         key: nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
         restore-keys: |
           nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
