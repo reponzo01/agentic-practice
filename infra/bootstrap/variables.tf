@@ -18,6 +18,16 @@ variable "github_repository" {
   }
 }
 
+variable "github_owner_id" {
+  description = "Numeric ID of the repository owner (gh api repos/<owner>/<name> --jq .owner.id). Part of the immutable OIDC subject."
+  type        = number
+}
+
+variable "github_repository_id" {
+  description = "Numeric ID of the repository (gh api repos/<owner>/<name> --jq .id). Part of the immutable OIDC subject."
+  type        = number
+}
+
 variable "github_environment" {
   description = "GitHub environment (with required reviewers) allowed to deploy. Also the env name of the deployed stack (infra/envs/<env>)."
   type        = string

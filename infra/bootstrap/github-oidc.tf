@@ -8,6 +8,14 @@
 locals {
   oidc_host = "token.actions.githubusercontent.com"
 
+  # The repo uses GitHub's immutable OIDC subject
+  # (gh api repos/<owner>/<name>/actions/oidc/customization/sub):
+  # repo:<owner>@<owner_id>/<name>@<repo_id>:<context>. The numeric IDs mean a
+  # renamed, deleted or re-created repo with the same name can't match.
+  github_owner     = split("/", var.github_repository)[0]
+  github_repo_name = split("/", var.github_repository)[1]
+  sub_prefix       = "repo:${local.github_owner}@${var.github_owner_id}/${local.github_repo_name}@${var.github_repository_id}"
+
   # Name prefix of everything in the deployed stack (infra/envs/<env>).
   stack_prefix = "${var.project}-${var.github_environment}"
 
@@ -229,8 +237,8 @@ data "aws_iam_policy_document" "plan_trust" {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
       values = [
-        "repo:${var.github_repository}:pull_request",
-        "repo:${var.github_repository}:ref:refs/heads/main",
+        "${local.sub_prefix}:pull_request",
+        "${local.sub_prefix}:ref:refs/heads/main",
       ]
     }
   }
@@ -274,7 +282,7 @@ data "aws_iam_policy_document" "deploy_trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = ["repo:${var.github_repository}:environment:${var.github_environment}"]
+      values   = ["${local.sub_prefix}:environment:${var.github_environment}"]
     }
   }
 }

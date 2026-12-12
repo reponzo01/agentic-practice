@@ -100,6 +100,7 @@ The dev stack is applied by CI, after the first merge of phase 4.
 - An app's `tsconfig.lib.json` must write to `out-tsc/`. Otherwise `typecheck` puts `.d.ts` files into `dist/`.
 - After adding a project or a workspace dependency, run `pnpm nx sync`. Tasks fail when the workspace is out of sync.
 - `@nx/enforce-module-boundaries` doesn't flag a package import it can't resolve to a project. See `CLAUDE.md`.
+- GitHub OIDC `sub` for this repo uses the immutable form `repo:reponzo01@13502532/agentic-practice@1490810328:<context>`, not `repo:owner/name:...`. Check with `gh api repos/<owner>/<name>/actions/oidc/customization/sub`.
 - `CLAUDE.md` and the checklist are in `.prettierignore` on purpose. `nx format:check` covers everything else.
 
 ## Phase 2 plan inputs (Terraform)

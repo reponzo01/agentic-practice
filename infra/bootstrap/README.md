@@ -9,6 +9,8 @@ It also creates the GitHub Actions OIDC identity provider and two CI roles (`git
 | `agentic-practice-gha-plan`   | `repo:<repo>:pull_request`, `repo:<repo>:ref:refs/heads/main` | Read the dev stack and its state. Plans run with `-lock=false`, so it never writes.                                       |
 | `agentic-practice-gha-deploy` | `repo:<repo>:environment:dev` only                            | Plus create, update and delete the dev stack's resources (names `agentic-practice-dev-*`), write the state and lock file. |
 
+`<repo>` is GitHub's immutable subject form, `<owner>@<owner_id>/<name>@<repo_id>`, which this repo uses (check with `gh api repos/<owner>/<name>/actions/oidc/customization/sub`). The IDs are in `terraform.tfvars`. If the role can't be assumed (`Not authorized to perform sts:AssumeRoleWithWebIdentity`), compare that prefix with the trust policy first.
+
 A job that uses a GitHub environment gets the environment as its `sub`, not the branch. The `dev` environment's settings (required reviewer, deployments from `main` only) are what tie the deploy role to an approved run on `main`. Neither role can change itself: their names don't match `agentic-practice-dev-*`.
 
 This stack uses **local state**, because it creates the bucket that remote state lives in. It is applied **by hand**: once at the start, and again when the CI roles change. It is the only exception to the rule that apply runs only in GitHub Actions.
