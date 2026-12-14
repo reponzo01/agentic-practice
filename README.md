@@ -24,3 +24,7 @@ pnpm nx run-many -t lint test build
 pnpm nx format:check
 pnpm nx graph
 ```
+
+## Maintenance
+
+Manual and periodic checks (ignored Dependabot majors, the minimatch override, Terraform versions, bootstrap state backups) are listed in [MAINTENANCE.md](MAINTENANCE.md).
