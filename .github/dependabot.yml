@@ -1,6 +1,7 @@
 version: 2
 updates:
   # Keeps the SHA-pinned actions (and their # vX.Y.Z comments) current.
+  # No commit-message prefix: Dependabot's titles already start with "Bump".
   - package-ecosystem: github-actions
     directories:
       - /
@@ -10,28 +11,33 @@ updates:
     groups:
       github-actions:
         patterns: ['*']
-    commit-message:
-      prefix: Bump
 
   # npm dependencies from pnpm-lock.yaml (pnpm uses the npm ecosystem).
+  # No cooldown: Dependabot applies it by re-resolving the whole lockfile with
+  # a minimum release age, which downgraded packages installed less than a
+  # week ago (first run, PR #11).
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    # Supply-chain guard: don't propose a release until it is a week old.
-    cooldown:
-      default-days: 7
-    # Nx majors need `pnpm nx migrate`, which also rewrites config; do those by hand.
     ignore:
+      # Nx majors need `pnpm nx migrate`, which also rewrites config; do those by hand.
       - dependency-name: nx
         update-types: ['version-update:semver-major']
       - dependency-name: '@nx/*'
         update-types: ['version-update:semver-major']
-    # The first matching group wins: nx and @nx/* must always move together.
+      # Types must match the Lambda runtime (nodejs24.x, .nvmrc).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
+      # nx and @nx/* must always move together.
       nx:
         patterns: ['nx', '@nx/*']
+      # Dependabot prefers the more specific group, not the first one, and a
+      # group without patterns counts as very specific. So this group needs
+      # patterns: ['*'], and it excludes nx explicitly as well (first run,
+      # PRs #10 and #11, split nx from @nx/*).
       npm-minor-and-patch:
+        patterns: ['*']
+        exclude-patterns: ['nx', '@nx/*']
         update-types: ['minor', 'patch']
-    commit-message:
-      prefix: Bump
