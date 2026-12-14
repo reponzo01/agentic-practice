@@ -20,6 +20,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Every ignored major is checked by hand: see MAINTENANCE.md.
     ignore:
       # Nx majors need `pnpm nx migrate`, which also rewrites config; do those by hand.
       - dependency-name: nx

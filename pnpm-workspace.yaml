@@ -10,6 +10,6 @@ allowBuilds:
 
 # nx and @nx/devkit 24.1.1 pin minimatch to exactly 11.0.8, which has a
 # low-severity advisory (patched in 11.0.10). Remove this override once
-# Nx depends on a patched minimatch.
+# Nx depends on a patched minimatch (check in MAINTENANCE.md).
 overrides:
   'minimatch@11.0.8': 11.0.13
