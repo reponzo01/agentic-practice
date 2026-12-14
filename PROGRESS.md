@@ -1,6 +1,6 @@
 # Progress and plan (reload after /clear)
 
-Read this file and `CLAUDE.md` first. The phase list is in `Claude Code Practice Checklist.md`. Last updated 2026-12-13.
+Read this file and `CLAUDE.md` first. The phase list is in `Claude Code Practice Checklist.md`. Last updated 2026-12-14.
 
 ## Status
 
@@ -148,6 +148,16 @@ The dev stack is deployed only by `.github/workflows/deploy.yml`, after approval
 - GitHub OIDC `sub` for this repo uses the immutable form `repo:reponzo01@13502532/agentic-practice@1490810328:<context>`, not `repo:owner/name:...`. Check with `gh api repos/<owner>/<name>/actions/oidc/customization/sub`.
 - Nx 24 keeps its cache in a per-user `~/.nx/<workspace-id>/cache`, not `.nx/cache`. CI sets `NX_CACHE_DIRECTORY=.nx/cache` and caches `.nx/cache` and `.nx/workspace-data` (the task DB), keyed per job.
 - `CLAUDE.md` and the checklist are in `.prettierignore` on purpose. `nx format:check` covers everything else.
+- Manual and periodic checks live in `MAINTENANCE.md`. When a change creates a new manual step, add it there.
+- Dependabot (learned 2026-12-14, PRs #10–#20):
+  - Groups: Dependabot picks the most specific matching group, not the first. A group without `patterns` outranks `@nx/*`, so the catch-all group needs `patterns: ['*']` plus `exclude-patterns: ['nx', '@nx/*']`.
+  - `cooldown` with pnpm re-resolves the whole lockfile with a minimum release age, which downgraded packages younger than the window. It was removed.
+  - Don't set `commit-message.prefix: Bump`: titles already start with "Bump".
+  - Ignored majors (nx/@nx, `@types/node`, typescript) are checked by hand; see `MAINTENANCE.md`.
+  - Security updates can't fix a transitive dependency that its parent pins to an exact version: nx pins minimatch 11.0.8. Use a pnpm `overrides` entry for the exact bad version.
+  - TypeScript 7's main entry exports only a version number; the compiler API is under `typescript/unstable/*`. Nx 24 and typescript-eslint 8 fail with `ts.readConfigFile is not a function`.
+  - A PR branch that is behind `main` (but not conflicting) isn't rebased automatically. `@dependabot rebase` is sometimes ignored: no 👀 reaction and no "Dependabot Updates" run. Posting it again worked.
+  - To check that a jsonc-eslint-parser upgrade works, add an unused dependency to `libs/greeter-core/package.json`: `@nx/dependency-checks` must fail lint. pnpm installs it into the lockfile, so revert both files.
 
 ## Phase 2 plan inputs (Terraform)
 
