@@ -29,6 +29,12 @@ updates:
       # Types must match the Lambda runtime (nodejs24.x, .nvmrc).
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # TypeScript 7 drops the JS compiler API from its main entry, and Nx
+      # (@nx/js) and typescript-eslint still need it (PR #13 failed with
+      # "ts.readConfigFile is not a function"). Remove this once both list ^7
+      # in their typescript peer dependency.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       # nx and @nx/* must always move together.
       nx:
