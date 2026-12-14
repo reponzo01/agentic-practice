@@ -22,7 +22,7 @@
     "@swc-node/register": "1.11.1",
     "@swc/core": "1.15.8",
     "@swc/helpers": "0.5.18",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "~5.0.1",
     "esbuild": "^0.27.0",
     "eslint": "^10.0.0",
