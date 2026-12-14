@@ -11,12 +11,12 @@ Read this file and `CLAUDE.md` first. The phase list is in `Claude Code Practice
 | 2. Terraform | Done. PR #3 merged.                                          |
 | 3. Step Fn   | Done. PR #4 merged.                                          |
 | 4. CI/CD     | Done. PRs #5 and #6 merged. The dev stack is deployed by CI. |
-| 5. Hardening | In progress on `phase-5-hardening`.                          |
+| 5. Hardening | Done. PR #9 merged.                                          |
 | 6. Angular   | Not started.                                                 |
 
 The dev stack is deployed only by `.github/workflows/deploy.yml`, after approval in the `dev` environment.
 
-## Phase 5 (hardening)
+## Phase 5 outcome (hardening)
 
 - Review on 2026-12-13. The user picked #1 and #2 to fix. The rest is a backlog for later:
   - 3: admins can push to `main`, and the deploy job doesn't run tests.
@@ -37,7 +37,13 @@ The dev stack is deployed only by `.github/workflows/deploy.yml`, after approval
   - Both modules take a required `permissions_boundary`. `envs/dev` builds the ARN from its name (no data source, so no new plan-role permissions).
   - Access Analyzer `validate-policy` found nothing in the boundary or the new write policy.
   - Expected plans: bootstrap 1 to add and 1 to change; dev 2 roles changed in place (plus the Windows-only Lambda hash noise).
-  - Rollout: the user applies bootstrap by hand from the branch, then merges, and the CI deploy attaches the boundaries.
+  - Rollout (done 2026-12-13): the user applied bootstrap by hand from the branch and merged PR #9. The CI deploy then attached the boundaries (0 added, 2 changed).
+  - Checked after deploy (read-only, plus one execution):
+    - Both stack roles carry the boundary, and it is used by 2 roles as a boundary.
+    - `simulate-principal-policy` on the deploy role:
+      - `CreateRole` and `PutRolePolicy` are denied with no boundary or with `AdministratorAccess`, and allowed with ours.
+      - `DeleteRolePermissionsBoundary`, `CreatePolicyVersion` and `DeletePolicy` on the boundary are denied.
+    - An execution with `{"name":"Ada","repeat":2}` → SUCCEEDED.
 - #2, GitHub security, set with `gh api` on 2026-12-13:
   - Secret scanning and push protection are on, with 0 alerts.
   - Dependabot alerts and security updates are on. 2 low alerts, both dev-only: esbuild <0.28.1 (Windows dev server) and minimatch 11.0.6–11.0.9 (transitive).
@@ -73,8 +79,8 @@ The dev stack is deployed only by `.github/workflows/deploy.yml`, after approval
   - Execution with `{"name":"Ada","repeat":2}` → SUCCEEDED in about 0.5 s, with the expected output.
   - Lambda logs are one JSON `greeting.created` line with `nameLength` and no name. The Step Functions logs hold event types and resource details only. "Ada" appears in neither log group.
 - Phase 5 candidates:
-  - A permissions boundary on roles the deploy role creates, because `iam:PutRolePolicy` on `dev-*` roles is an escalation path.
-  - The deploy role's `stateMachine:*` validate grant. It is harmless, but it's the one non-prefixed IAM resource besides log delivery.
+  - A permissions boundary on roles the deploy role creates. Done in phase 5.
+  - The deploy role's `stateMachine:*` validate grant. The phase 5 review kept it: it only checks a definition and changes nothing.
 
 ## Phase 3 outcome
 
