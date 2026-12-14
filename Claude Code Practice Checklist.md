@@ -23,12 +23,12 @@ Dec 9, 2026 · @Emanuel Vargas
 
 ## Phases
 
-- [ ] **0. Workspace.** Plan an Nx TypeScript monorepo (`apps/`, `libs/`, `infra/`; pnpm, strict TS, ESLint, Prettier, Vitest). Then run `/init` and merge with the starter CLAUDE.md.
-- [ ] **1. Lambda.** Greeter Lambda with config from event + env defaults, zod validation, logic in `libs/`, esbuild bundle, Vitest tests (defaults, overrides, invalid input).
-- [ ] **2. Terraform.** Bootstrap state bucket (apply by hand once); Lambda module with least-privilege IAM, 7-day log retention, tags. Claude runs fmt, validate, plan only.
-- [ ] **3. Step Function.** Standard state machine invoking the Lambda; Retry/Catch, Fail state, CloudWatch logging, ASL loaded via `templatefile()`, ASL test.
-- [ ] **4. CI/CD.** PR workflow: `nx affected` lint/test/build + terraform plan. Main workflow: apply behind an approval environment. GitHub OIDC, no static keys, pinned action versions.
-- [ ] **5. Hardening.** Ask for a read-only senior review (security, IAM scope, Terraform, test gaps, CI speed); fix the top two findings.
+- [x] **0. Workspace.** Plan an Nx TypeScript monorepo (`apps/`, `libs/`, `infra/`; pnpm, strict TS, ESLint, Prettier, Vitest). Then run `/init` and merge with the starter CLAUDE.md.
+- [x] **1. Lambda.** Greeter Lambda with config from event + env defaults, zod validation, logic in `libs/`, esbuild bundle, Vitest tests (defaults, overrides, invalid input).
+- [x] **2. Terraform.** Bootstrap state bucket (apply by hand once); Lambda module with least-privilege IAM, 7-day log retention, tags. Claude runs fmt, validate, plan only.
+- [x] **3. Step Function.** Standard state machine invoking the Lambda; Retry/Catch, Fail state, CloudWatch logging, ASL loaded via `templatefile()`, ASL test.
+- [x] **4. CI/CD.** PR workflow: `nx affected` lint/test/build + terraform plan. Main workflow: apply behind an approval environment. GitHub OIDC, no static keys, pinned action versions.
+- [x] **5. Hardening.** Ask for a read-only senior review (security, IAM scope, Terraform, test gaps, CI speed); fix the top two findings.
 - [ ] **6. Angular (later).** Static SPA on S3 + CloudFront instead of ECS; compare cost first, then plan and build.
 
 ## Guardrails and commands
