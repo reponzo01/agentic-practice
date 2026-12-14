@@ -1,6 +1,6 @@
 # Progress and plan (reload after /clear)
 
-Read this file and `CLAUDE.md` first. The phase list is in `Claude Code Practice Checklist.md`. Last updated 2026-12-12.
+Read this file and `CLAUDE.md` first. The phase list is in `Claude Code Practice Checklist.md`. Last updated 2026-12-13.
 
 ## Status
 
@@ -11,9 +11,39 @@ Read this file and `CLAUDE.md` first. The phase list is in `Claude Code Practice
 | 2. Terraform | Done. PR #3 merged.                                          |
 | 3. Step Fn   | Done. PR #4 merged.                                          |
 | 4. CI/CD     | Done. PRs #5 and #6 merged. The dev stack is deployed by CI. |
-| 5–6          | Not started.                                                 |
+| 5. Hardening | In progress on `phase-5-hardening`.                          |
+| 6. Angular   | Not started.                                                 |
 
 The dev stack is deployed only by `.github/workflows/deploy.yml`, after approval in the `dev` environment.
+
+## Phase 5 (hardening)
+
+- Review on 2026-12-13. The user picked #1 and #2 to fix. The rest is a backlog for later:
+  - 3: admins can push to `main`, and the deploy job doesn't run tests.
+  - 4: bootstrap state is local only.
+  - 5: plans are public (step summary and artifact) because the repo is public.
+  - 6: no tflint/trivy.
+  - 7: no `terraform test` with mock providers.
+  - 8: no test of the built bundle (`dist/handler.mjs`).
+  - 9: no smoke execution after deploy.
+  - 10: the `greeting.failed` branch is untested, and there are no coverage thresholds.
+  - 11: `infra:validate` takes 25–29 s; module inits probably skip the plugin cache because modules have no lock files.
+  - 12: the terraform job runs on docs-only PRs.
+  - 13: `test` dependsOn `^build` isn't needed.
+- #1, permissions boundary:
+  - `infra/bootstrap/role-boundary.tf` creates `agentic-practice-dev-role-boundary`.
+  - The deploy role's `CreateRole`, `PutRolePolicy`, `DeleteRolePolicy` and `PutRolePermissionsBoundary` require `iam:PermissionsBoundary` = that ARN.
+  - `DeleteRolePermissionsBoundary` is not granted.
+  - Both modules take a required `permissions_boundary`. `envs/dev` builds the ARN from its name (no data source, so no new plan-role permissions).
+  - Access Analyzer `validate-policy` found nothing in the boundary or the new write policy.
+  - Expected plans: bootstrap 1 to add and 1 to change; dev 2 roles changed in place (plus the Windows-only Lambda hash noise).
+  - Rollout: the user applies bootstrap by hand from the branch, then merges, and the CI deploy attaches the boundaries.
+- #2, GitHub security, set with `gh api` on 2026-12-13:
+  - Secret scanning and push protection are on, with 0 alerts.
+  - Dependabot alerts and security updates are on. 2 low alerts, both dev-only: esbuild <0.28.1 (Windows dev server) and minimatch 11.0.6–11.0.9 (transitive).
+  - `sha_pinning_required` is on.
+  - `dependabot.yml` now covers npm: weekly, 7-day cooldown, nx and `@nx/*` grouped with their majors ignored.
+  - The dependency graph reads the two-document pnpm 12 lockfile fully (SBOM: 533 packages), so no `pnpm audit` fallback is needed.
 
 ## Phase 4 outcome (CI/CD)
 

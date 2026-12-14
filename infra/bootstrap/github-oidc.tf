@@ -133,19 +133,39 @@ data "aws_iam_policy_document" "stack_write" {
     resources = [local.lambda_function_arns]
   }
 
+  # Creating a role and changing its inline policies is allowed only when the
+  # role has the stack's permissions boundary (role-boundary.tf). That caps
+  # every stack role, so these actions can't be used to escalate privileges.
   # Only inline policies: the modules never attach managed policies, so
-  # iam:AttachRolePolicy is not granted.
+  # iam:AttachRolePolicy is not granted. iam:DeleteRolePermissionsBoundary is
+  # deliberately not granted either: a role can never lose its boundary.
+  statement {
+    sid = "WriteRolesWithBoundary"
+    actions = [
+      "iam:CreateRole",
+      "iam:PutRolePolicy",
+      "iam:DeleteRolePolicy",
+      "iam:PutRolePermissionsBoundary",
+    ]
+    resources = [local.iam_role_arns]
+
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PermissionsBoundary"
+      values   = [aws_iam_policy.stack_role_boundary.arn]
+    }
+  }
+
+  # Safe without the condition: a role's boundary limits what it can do,
+  # whoever its trust policy lets assume it.
   statement {
     sid = "WriteRoles"
     actions = [
-      "iam:CreateRole",
       "iam:DeleteRole",
       "iam:UpdateRole",
       "iam:UpdateAssumeRolePolicy",
       "iam:TagRole",
       "iam:UntagRole",
-      "iam:PutRolePolicy",
-      "iam:DeleteRolePolicy",
       "iam:ListInstanceProfilesForRole",
     ]
     resources = [local.iam_role_arns]

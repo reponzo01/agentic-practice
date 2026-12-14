@@ -12,3 +12,26 @@ updates:
         patterns: ['*']
     commit-message:
       prefix: Bump
+
+  # npm dependencies from pnpm-lock.yaml (pnpm uses the npm ecosystem).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Supply-chain guard: don't propose a release until it is a week old.
+    cooldown:
+      default-days: 7
+    # Nx majors need `pnpm nx migrate`, which also rewrites config; do those by hand.
+    ignore:
+      - dependency-name: nx
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@nx/*'
+        update-types: ['version-update:semver-major']
+    # The first matching group wins: nx and @nx/* must always move together.
+    groups:
+      nx:
+        patterns: ['nx', '@nx/*']
+      npm-minor-and-patch:
+        update-types: ['minor', 'patch']
+    commit-message:
+      prefix: Bump
