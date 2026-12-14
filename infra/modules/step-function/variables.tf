@@ -29,6 +29,16 @@ variable "lambda_function_arns" {
   }
 }
 
+variable "permissions_boundary" {
+  description = "ARN of the IAM permissions boundary for the state machine's role. Required: the deploy role can only create roles that have the stack's boundary."
+  type        = string
+
+  validation {
+    condition     = can(regex("^arn:[^:]+:iam::[0-9]{12}:policy/.+$", var.permissions_boundary))
+    error_message = "permissions_boundary must be an IAM policy ARN."
+  }
+}
+
 variable "log_level" {
   description = "Execution history log level. Execution data (inputs/outputs) is never logged."
   type        = string
