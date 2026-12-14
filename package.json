@@ -27,7 +27,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.0.0",
     "eslint-config-prettier": "^10.0.0",
-    "jsonc-eslint-parser": "^2.1.0",
+    "jsonc-eslint-parser": "^3.3.2",
     "nx": "24.1.1",
     "prettier": "^3.8.1",
     "tslib": "^2.3.0",
